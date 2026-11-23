@@ -23,9 +23,11 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.os.Build;
 import android.util.AttributeSet;
+import android.util.Log;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.textclassifier.TextClassifier;
 
 import com.forrestguice.annotation.Nullable;
 import com.forrestguice.suntimeswidget.R;
@@ -50,10 +52,15 @@ public class EditTextCoordinates extends AppCompatEditText
         init(context);
     }
 
-    protected void init(Context context) {
+    protected void init(Context context)
+    {
+        if (Build.VERSION.SDK_INT >= 26) {
+            setTextClassifier(TextClassifier.NO_OP);    // turn off classification; prevents the "call" item (and other special items) from appearing in the context menu
+        }
         if (Build.VERSION.SDK_INT >= 23) {
             setCustomInsertionActionModeCallback(insertionMenu);
         }
+        setCustomSelectionActionModeCallback(insertionMenu);
     }
 
     private final ActionMode.Callback insertionMenu = new ActionMode.Callback()
@@ -78,7 +85,10 @@ public class EditTextCoordinates extends AppCompatEditText
             MenuItem pasteItem_pluscode = menu.findItem(R.id.action_paste_pluscode);
 
             pasteItem_coordinates.setVisible(false);
+            pasteItem_coordinates.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
+
             pasteItem_pluscode.setVisible(false);
+            pasteItem_pluscode.setShowAsAction(MenuItem.SHOW_AS_ACTION_ALWAYS);
 
             switch (type)
             {
@@ -214,26 +224,31 @@ public class EditTextCoordinates extends AppCompatEditText
         {
             if (text.contains(delimiter))
             {
-                String[] parts = text.split(delimiter);
-                switch (parts.length)
-                {
-                    case 4:
-                        String label = parts[0];    // ignore label
-                        return new double[] {
-                                Double.parseDouble(parts[1]),
-                                Double.parseDouble(parts[2]),
-                                Double.parseDouble(parts[3]) };
-                    case 3:
-                        return new double[] {
-                                Double.parseDouble(parts[0]),
-                                Double.parseDouble(parts[1]),
-                                Double.parseDouble(parts[2]) };
-                    case 2:
-                        return new double[] {
-                                Double.parseDouble(parts[0]),
-                                Double.parseDouble(parts[1]) };
-                    default:
-                        return null;
+                try {
+                    String[] parts = text.split(delimiter);
+                    switch (parts.length)
+                    {
+                        case 4:
+                            String label = parts[0];    // ignore label
+                            return new double[] {
+                                    Double.parseDouble(parts[1]),
+                                    Double.parseDouble(parts[2]),
+                                    Double.parseDouble(parts[3]) };
+                        case 3:
+                            return new double[] {
+                                    Double.parseDouble(parts[0]),
+                                    Double.parseDouble(parts[1]),
+                                    Double.parseDouble(parts[2]) };
+                        case 2:
+                            return new double[] {
+                                    Double.parseDouble(parts[0]),
+                                    Double.parseDouble(parts[1]) };
+                        default:
+                            return null;
+                    }
+
+                } catch (NumberFormatException e) {
+                    return null;
                 }
             }
             return null;
