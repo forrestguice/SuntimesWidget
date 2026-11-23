@@ -60,10 +60,23 @@ public class EditTextCoordinates extends AppCompatEditText
         if (Build.VERSION.SDK_INT >= 23) {
             setCustomInsertionActionModeCallback(insertionMenu);
         }
-        setCustomSelectionActionModeCallback(insertionMenu);
+        setCustomSelectionActionModeCallback(selectionMenu);
     }
 
-    private final ActionMode.Callback insertionMenu = new ActionMode.Callback()
+    private final ActionMode.Callback insertionMenu = new EditTextCoordinatesMenu();
+    private final ActionMode.Callback selectionMenu = new EditTextCoordinatesSelectionMenu();
+
+    protected class EditTextCoordinatesSelectionMenu extends EditTextCoordinatesMenu
+    {
+        @Override
+        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+            super.onCreateActionMode(mode, menu);
+            mode.getMenuInflater().inflate(R.menu.placesedit_copy, menu);
+            return true;
+        }
+    }
+
+    protected class EditTextCoordinatesMenu implements ActionMode.Callback
     {
         @Override
         public boolean onCreateActionMode(ActionMode mode, Menu menu) {
@@ -113,7 +126,7 @@ public class EditTextCoordinates extends AppCompatEditText
 
         @Override
         public void onDestroyActionMode(ActionMode mode) {}
-    };
+    }
 
     @Override
     public boolean onTextContextMenuItem(int id)
@@ -138,11 +151,21 @@ public class EditTextCoordinates extends AppCompatEditText
                     }
                 }
             }
+
+        } else if (id == R.id.action_copy_coordinates) {
+            if (listener != null) {
+                listener.onRequestCopy(getContext(), Coordinates.CoordinateType.GEO_URI);
+            }
+
+        } else if (id == R.id.action_copy_pluscode) {
+            if (listener != null) {
+                listener.onRequestCopy(getContext(), Coordinates.CoordinateType.FULL_PLUS_CODE);
+            }
         }
         return super.onTextContextMenuItem(id);
     }
 
-    protected void showToast(Context context, Coordinates c)
+    public void showToast(Context context, Coordinates c)
     {
         if (c.text != null && c.values != null)
         {
@@ -182,9 +205,9 @@ public class EditTextCoordinates extends AppCompatEditText
     /**
      * Coordinates
      */
-    protected static class Coordinates
+    public static class Coordinates
     {
-        protected enum CoordinateType {
+        public enum CoordinateType {
             NONE, GEO_URI, COORDINATE_LIST, FULL_PLUS_CODE
         }
 
@@ -297,6 +320,8 @@ public class EditTextCoordinates extends AppCompatEditText
          */
         boolean onPasted(double latitude, double longitude);
         boolean onPasted(double latitude, double longitude, double altitude);
+
+        void onRequestCopy(Context context, Coordinates.CoordinateType type);
     }
 
     /**
@@ -311,6 +336,19 @@ public class EditTextCoordinates extends AppCompatEditText
             text_locationLat = text_latitude;
             text_locationLon = text_longitude;
             text_locationAlt = text_altitude;
+        }
+
+        protected String getLatitude() {
+            CharSequence latitudeDisplay = text_locationLat.getText();
+            return (latitudeDisplay != null ? latitudeDisplay.toString() : null);
+        }
+        protected String getLongitude() {
+            CharSequence longitudeDisplay = text_locationLon.getText();
+            return (longitudeDisplay != null ? longitudeDisplay.toString() : null);
+        }
+        protected String getAltitude() {
+            CharSequence altitudeDisplay = text_locationAlt.getText();
+            return (altitudeDisplay != null ? altitudeDisplay.toString() : null);
         }
 
         @Override
@@ -338,6 +376,38 @@ public class EditTextCoordinates extends AppCompatEditText
                 text_locationAlt.setText(formatAltitude(altitude));
             }
             return true;
+        }
+
+        @Override
+        public void onRequestCopy(Context context, Coordinates.CoordinateType type)
+        {
+            String latitude = getLatitude();
+            String longitude = getLongitude();
+            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (clipboard != null && latitude != null && longitude != null)
+            {
+                String text = null;
+                Coordinates c = Coordinates.parseCoordinates(context, latitude + "," + longitude);
+                if (c.values != null && c.values.length >= 2)
+                {
+                    switch (type)
+                    {
+                        case GEO_URI:
+                        case COORDINATE_LIST:
+                            text = c.text;
+                            break;
+
+                        case FULL_PLUS_CODE:
+                            text = OpenLocationCode.encode(c.values[0], c.values[1]);
+                            break;
+                    }
+                }
+
+                if (text != null) {
+                    clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.location_label), text));
+                    text_locationLat.showToast(context, new Coordinates(text, c.values, type));
+                }
+            }
         }
 
         protected String formatAltitude(double value) {
