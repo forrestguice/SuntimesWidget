@@ -21,7 +21,11 @@ package com.forrestguice.suntimeswidget.getfix;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.os.Build;
 import android.util.AttributeSet;
+import android.view.ActionMode;
+import android.view.Menu;
+import android.view.MenuItem;
 
 import com.forrestguice.annotation.Nullable;
 import com.forrestguice.suntimeswidget.R;
@@ -37,34 +41,90 @@ public class EditTextCoordinates extends AppCompatEditText
 {
     public EditTextCoordinates(Context context) {
         super(context);
+        init(context);
     }
 
-    public EditTextCoordinates(Context context, AttributeSet attrs) {
+    public EditTextCoordinates(Context context, AttributeSet attrs)
+    {
         super(context, attrs);
+        init(context);
     }
+
+    protected void init(Context context) {
+        if (Build.VERSION.SDK_INT >= 23) {
+            setCustomInsertionActionModeCallback(insertionMenu);
+        }
+    }
+
+    private final ActionMode.Callback insertionMenu = new ActionMode.Callback()
+    {
+        @Override
+        public boolean onCreateActionMode(ActionMode mode, Menu menu) {
+            mode.getMenuInflater().inflate(R.menu.placesedit_paste, menu);
+            return true;
+        }
+
+        @Override
+        public boolean onPrepareActionMode(ActionMode mode, Menu menu)
+        {
+            Coordinates.CoordinateType type = Coordinates.CoordinateType.NONE;
+            String pastedText = getClipboardText();
+            if (pastedText != null) {
+                type = Coordinates.parseCoordinates(getContext(), pastedText).type;
+            }
+
+            MenuItem pasteItem = menu.findItem(android.R.id.paste);
+            MenuItem pasteItem_coordinates = menu.findItem(R.id.action_paste_coordinates);
+            MenuItem pasteItem_pluscode = menu.findItem(R.id.action_paste_pluscode);
+
+            pasteItem_coordinates.setVisible(false);
+            pasteItem_pluscode.setVisible(false);
+
+            switch (type)
+            {
+                case GEO_URI:
+                case COORDINATE_LIST:
+                    pasteItem_coordinates.setVisible(true);
+                    pasteItem.setVisible(false);
+                    break;
+
+                case FULL_PLUS_CODE:
+                    pasteItem_pluscode.setVisible(true);
+                    pasteItem.setVisible(false);
+                    break;
+            }
+            return true;
+        }
+
+        @Override
+        public boolean onActionItemClicked(ActionMode mode, MenuItem item) {
+            return onTextContextMenuItem(item.getItemId());
+        }
+
+        @Override
+        public void onDestroyActionMode(ActionMode mode) {}
+    };
 
     @Override
     public boolean onTextContextMenuItem(int id)
     {
-        if (id == android.R.id.paste)
+        if (id == android.R.id.paste || id == R.id.action_paste_coordinates || id == R.id.action_paste_pluscode)
         {
-            ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
-            if (clipboard != null && listener != null)
+            String pastedText = getClipboardText();
+            if (pastedText != null && listener != null)
             {
-                ClipData clip = clipboard.getPrimaryClip();
-                if (clip != null)
-                {
-                    String pastedText = clip.getItemAt(0).getText().toString();
-                    double[] coordinates = parseCoordinates(pastedText);
-                    if (coordinates != null && coordinates.length == 3) {
-                        if (listener.onPasted(coordinates[0], coordinates[1], coordinates[2])) {    // onPasted( latitude, longitude, altitude )
-                            return true;
-                        }
+                Coordinates c = Coordinates.parseCoordinates(getContext(), pastedText);
+                double[] coordinates = c.values;
+                if (coordinates != null && coordinates.length == 3) {
+                    if (listener.onPasted(coordinates[0], coordinates[1], coordinates[2])) {    // onPasted( latitude, longitude, altitude )
+                        showToast(getContext(), c);
+                        return true;
+                    }
 
-                    } else if (coordinates != null && coordinates.length == 2) {
-                        if (listener.onPasted(coordinates[0], coordinates[1])) {                    // onPasted( latitude, longitude )
-                            return true;
-                        }
+                } else if (coordinates != null && coordinates.length == 2) {
+                    if (listener.onPasted(coordinates[0], coordinates[1])) {                    // onPasted( latitude, longitude )
+                        showToast(getContext(), c);
+                        return true;
                     }
                 }
             }
@@ -72,86 +132,139 @@ public class EditTextCoordinates extends AppCompatEditText
         return super.onTextContextMenuItem(id);
     }
 
-    /**
-     * @return array with 2 or 3 elements, or null if unable to parse coordinates
-     */
-    @Nullable
-    protected double[] parseCoordinates(String text, String delimiter)
+    protected void showToast(Context context, Coordinates c)
     {
-        if (text.contains(delimiter))
+        if (c.text != null && c.values != null)
         {
-            String[] parts = text.split(delimiter);
-            switch (parts.length)
-            {
-                case 4:
-                    String label = parts[0];    // ignore label
-                    return new double[] {
-                            Double.parseDouble(parts[1]),
-                            Double.parseDouble(parts[2]),
-                            Double.parseDouble(parts[3]) };
-                case 3:
-                    return new double[] {
-                            Double.parseDouble(parts[0]),
-                            Double.parseDouble(parts[1]),
-                            Double.parseDouble(parts[2]) };
-                case 2:
-                    return new double[] {
-                            Double.parseDouble(parts[0]),
-                            Double.parseDouble(parts[1]) };
-                default:
-                    return null;
+            String message = null;
+            switch (c.type) {
+
+                case GEO_URI:
+                case COORDINATE_LIST:
+                    message = context.getString(R.string.location_format_latlon, formatCoordinate(c.values[0]), formatCoordinate(c.values[1]));
+                    break;
+
+                case FULL_PLUS_CODE:
+                    message = c.text + "\n" + context.getString(R.string.location_format_latlon, formatCoordinate(c.values[0]), formatCoordinate(c.values[1]));
+                    break;
+            }
+
+            if (message != null) {
+                Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+            }
+        }
+    }
+
+    @Nullable
+    protected String getClipboardText()
+    {
+        ClipboardManager clipboard = (ClipboardManager) getContext().getSystemService(Context.CLIPBOARD_SERVICE);
+        if (clipboard != null)
+        {
+            ClipData clip = clipboard.getPrimaryClip();
+            if (clip != null) {
+                return clip.getItemAt(0).getText().toString();
             }
         }
         return null;
     }
 
-    @Nullable
-    protected double[] parseCoordinates(String text)
+    /**
+     * Coordinates
+     */
+    protected static class Coordinates
     {
-        if (text.contains("+")) {           // olc "plus code"
-            return parseOpenLocationCode(getContext(), text);
-
-        } else if (text.contains(",")) {    // "geo:" uri (or "," delimited list)
-            return parseGeoUri(text);
-
-        } else if (text.contains(";")) {    // ";" delimited list
-            return parseCoordinates(text, ";");
-
-        } else if (text.contains("|")) {    // "|" delimited list
-            return parseCoordinates(text, "|");
+        protected enum CoordinateType {
+            NONE, GEO_URI, COORDINATE_LIST, FULL_PLUS_CODE
         }
-        return null;
-    }
 
-    @Nullable
-    protected double[] parseGeoUri(String text)
-    {
-        String text0 = text;
-        if (text.startsWith("geo:")) {
-            text0 = text0.replaceFirst("geo:", "");
+        public CoordinateType type;
+        public double[] values;
+        public String text;
+
+        public Coordinates(String text, double[] values, CoordinateType type)
+        {
+            this.text = text;
+            this.values = values;
+            this.type = (values != null && values.length >= 2) ? type : CoordinateType.NONE;
         }
-        return parseCoordinates(text0, ",");
-    }
 
+        public static Coordinates parseCoordinates(Context context, String text)
+        {
+            if (text.contains("+")) {           // olc "plus code"
+                return new Coordinates(text, parseOpenLocationCode(context, text), CoordinateType.FULL_PLUS_CODE);
+
+            } else if (text.contains(",")) {    // "geo:" uri (or "," delimited list)
+                return new Coordinates(text, parseGeoUri(text), CoordinateType.GEO_URI);
+
+            } else if (text.contains(";")) {    // ";" delimited list
+                return new Coordinates(text, parseCoordinates(text, ";"), CoordinateType.COORDINATE_LIST);
+
+            } else if (text.contains("|")) {    // "|" delimited list
+                return new Coordinates(text, parseCoordinates(text, "|"), CoordinateType.COORDINATE_LIST);
+            }
+            return new Coordinates(null, null, CoordinateType.NONE);
+        }
+
+        /**
+         * @return array with 2 or 3 elements, or null if unable to parse coordinates
+         */
+        @Nullable
+        protected static double[] parseCoordinates(String text, String delimiter)
+        {
+            if (text.contains(delimiter))
+            {
+                String[] parts = text.split(delimiter);
+                switch (parts.length)
+                {
+                    case 4:
+                        String label = parts[0];    // ignore label
+                        return new double[] {
+                                Double.parseDouble(parts[1]),
+                                Double.parseDouble(parts[2]),
+                                Double.parseDouble(parts[3]) };
+                    case 3:
+                        return new double[] {
+                                Double.parseDouble(parts[0]),
+                                Double.parseDouble(parts[1]),
+                                Double.parseDouble(parts[2]) };
+                    case 2:
+                        return new double[] {
+                                Double.parseDouble(parts[0]),
+                                Double.parseDouble(parts[1]) };
+                    default:
+                        return null;
+                }
+            }
+            return null;
+        }
+
+        @Nullable
+        protected static double[] parseOpenLocationCode(Context context, String text)
+        {
+            try {
+                OpenLocationCode.CodeArea area = OpenLocationCode.decode(text);
+                return new double[] { area.getCenterLatitude(), area.getCenterLongitude() };
+
+            } catch (IllegalArgumentException e) {
+                return null;
+            }
+        }
+
+        @Nullable
+        protected static double[] parseGeoUri(String text)
+        {
+            String text0 = text;
+            if (text.startsWith("geo:")) {
+                text0 = text0.replaceFirst("geo:", "");
+            }
+            return parseCoordinates(text0, ",");
+        }
+    }
 
     protected EditTextCoordinatesListener listener = null;
     public void setEditTextCoordinatesListener(EditTextCoordinatesListener listener) {
         this.listener = listener;
-    }
-
-    @Nullable
-    protected double[] parseOpenLocationCode(Context context, String text)
-    {
-        try {
-            OpenLocationCode.CodeArea area = OpenLocationCode.decode(text);
-            double[] r = new double[] { area.getCenterLatitude(), area.getCenterLongitude() };
-            String message = text + "\n" + context.getString(R.string.location_format_latlon, formatCoordinate(r[0]), formatCoordinate(r[1]));
-            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
-            return r;
-
-        } catch (IllegalArgumentException e) {
-            return null;
-        }
     }
 
     private final static DecimalFormat coordinateFormat = Location.decimalDegreesFormatter();
