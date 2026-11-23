@@ -22,10 +22,15 @@ import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
 import android.util.AttributeSet;
-import android.widget.EditText;
 
+import com.forrestguice.annotation.Nullable;
+import com.forrestguice.suntimeswidget.R;
+import com.forrestguice.suntimeswidget.calculator.core.Location;
+import com.forrestguice.suntimeswidget.views.Toast;
 import com.forrestguice.support.widget.AppCompatEditText;
+import com.google.openlocationcode.OpenLocationCode;
 
+import java.text.DecimalFormat;
 import java.util.Locale;
 
 public class EditTextCoordinates extends AppCompatEditText
@@ -70,6 +75,7 @@ public class EditTextCoordinates extends AppCompatEditText
     /**
      * @return array with 2 or 3 elements, or null if unable to parse coordinates
      */
+    @Nullable
     protected double[] parseCoordinates(String text, String delimiter)
     {
         if (text.contains(delimiter))
@@ -99,23 +105,58 @@ public class EditTextCoordinates extends AppCompatEditText
         return null;
     }
 
+    @Nullable
     protected double[] parseCoordinates(String text)
     {
-        if (text.contains(",")) {
-            return parseCoordinates(text, ",");
+        if (text.contains("+")) {           // olc "plus code"
+            return parseOpenLocationCode(getContext(), text);
 
-        } else if (text.contains(";")) {
+        } else if (text.contains(",")) {    // "geo:" uri (or "," delimited list)
+            return parseGeoUri(text);
+
+        } else if (text.contains(";")) {    // ";" delimited list
             return parseCoordinates(text, ";");
 
-        } else if (text.contains("|")) {
+        } else if (text.contains("|")) {    // "|" delimited list
             return parseCoordinates(text, "|");
         }
         return null;
     }
 
+    @Nullable
+    protected double[] parseGeoUri(String text)
+    {
+        String text0 = text;
+        if (text.startsWith("geo:")) {
+            text0 = text0.replaceFirst("geo:", "");
+        }
+        return parseCoordinates(text0, ",");
+    }
+
+
     protected EditTextCoordinatesListener listener = null;
     public void setEditTextCoordinatesListener(EditTextCoordinatesListener listener) {
         this.listener = listener;
+    }
+
+    @Nullable
+    protected double[] parseOpenLocationCode(Context context, String text)
+    {
+        try {
+            OpenLocationCode.CodeArea area = OpenLocationCode.decode(text);
+            double[] r = new double[] { area.getCenterLatitude(), area.getCenterLongitude() };
+            String message = text + "\n" + context.getString(R.string.location_format_latlon, formatCoordinate(r[0]), formatCoordinate(r[1]));
+            Toast.makeText(context, message, Toast.LENGTH_SHORT).show();
+            return r;
+
+        } catch (IllegalArgumentException e) {
+            return null;
+        }
+    }
+
+    private final static DecimalFormat coordinateFormat = Location.decimalDegreesFormatter();
+    public static String formatCoordinate(double value) {
+        return coordinateFormat.format(value);
     }
 
     /**
@@ -148,10 +189,10 @@ public class EditTextCoordinates extends AppCompatEditText
         public boolean onPasted(double latitude, double longitude)
         {
             if (text_locationLat != null) {
-                text_locationLat.setText(String.format(Locale.getDefault(), "%.5f", latitude));
+                text_locationLat.setText(formatCoordinate(latitude));
             }
             if (text_locationLon != null) {
-                text_locationLon.setText(String.format(Locale.getDefault(), "%.5f", longitude));
+                text_locationLon.setText(formatCoordinate(longitude));
             }
             return true;
         }
@@ -160,15 +201,19 @@ public class EditTextCoordinates extends AppCompatEditText
         public boolean onPasted(double latitude, double longitude, double altitude)
         {
             if (text_locationLat != null) {
-                text_locationLat.setText(String.format(Locale.getDefault(), "%.5f", latitude));
+                text_locationLat.setText(formatCoordinate(latitude));
             }
             if (text_locationLon != null) {
-                text_locationLon.setText(String.format(Locale.getDefault(), "%.5f", longitude));
+                text_locationLon.setText(formatCoordinate(longitude));
             }
             if (text_locationAlt != null) {
-                text_locationAlt.setText(String.format(Locale.getDefault(), "%.2f", altitude));
+                text_locationAlt.setText(formatAltitude(altitude));
             }
             return true;
+        }
+
+        protected String formatAltitude(double value) {
+            return String.format(Locale.getDefault(), "%.2f", value);
         }
     }
 
