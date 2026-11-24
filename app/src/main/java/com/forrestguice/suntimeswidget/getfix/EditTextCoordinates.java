@@ -21,15 +21,16 @@ package com.forrestguice.suntimeswidget.getfix;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.Context;
+import android.net.Uri;
 import android.os.Build;
 import android.util.AttributeSet;
-import android.util.Log;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.textclassifier.TextClassifier;
 
 import com.forrestguice.annotation.Nullable;
+import com.forrestguice.annotation.NonNull;
 import com.forrestguice.suntimeswidget.R;
 import com.forrestguice.suntimeswidget.calculator.core.Location;
 import com.forrestguice.suntimeswidget.views.Toast;
@@ -43,16 +44,16 @@ public class EditTextCoordinates extends AppCompatEditText
 {
     public EditTextCoordinates(Context context) {
         super(context);
-        init(context);
+        init();
     }
 
     public EditTextCoordinates(Context context, AttributeSet attrs)
     {
         super(context, attrs);
-        init(context);
+        init();
     }
 
-    protected void init(Context context)
+    protected void init()
     {
         if (Build.VERSION.SDK_INT >= 26) {
             setTextClassifier(TextClassifier.NO_OP);    // turn off classification; prevents the "call" item (and other special items) from appearing in the context menu
@@ -90,7 +91,7 @@ public class EditTextCoordinates extends AppCompatEditText
             Coordinates.CoordinateType type = Coordinates.CoordinateType.NONE;
             String pastedText = getClipboardText();
             if (pastedText != null) {
-                type = Coordinates.parseCoordinates(getContext(), pastedText).type;
+                type = Coordinates.parseCoordinates(pastedText).type;
             }
 
             MenuItem pasteItem = menu.findItem(android.R.id.paste);
@@ -136,7 +137,7 @@ public class EditTextCoordinates extends AppCompatEditText
             String pastedText = getClipboardText();
             if (pastedText != null && listener != null)
             {
-                Coordinates c = Coordinates.parseCoordinates(getContext(), pastedText);
+                Coordinates c = Coordinates.parseCoordinates(pastedText);
                 double[] coordinates = c.values;
                 if (coordinates != null && coordinates.length == 3) {
                     if (listener.onPasted(coordinates[0], coordinates[1], coordinates[2])) {    // onPasted( latitude, longitude, altitude )
@@ -154,12 +155,19 @@ public class EditTextCoordinates extends AppCompatEditText
 
         } else if (id == R.id.action_copy_coordinates) {
             if (listener != null) {
-                listener.onRequestCopy(getContext(), Coordinates.CoordinateType.GEO_URI);
+                listener.onRequestCopy(getContext(), Coordinates.CoordinateType.COORDINATE_LIST);
             }
 
         } else if (id == R.id.action_copy_pluscode) {
             if (listener != null) {
                 listener.onRequestCopy(getContext(), Coordinates.CoordinateType.FULL_PLUS_CODE);
+            }
+
+        } else if (id == android.R.id.shareText) {
+            if (listener != null) {
+                if (listener.onRequestShare(getContext(), Coordinates.CoordinateType.GEO_URI)) {
+                    return true;
+                }
             }
         }
         return super.onTextContextMenuItem(id);
@@ -222,10 +230,10 @@ public class EditTextCoordinates extends AppCompatEditText
             this.type = (values != null && values.length >= 2) ? type : CoordinateType.NONE;
         }
 
-        public static Coordinates parseCoordinates(Context context, String text)
+        public static Coordinates parseCoordinates(String text)
         {
             if (text.contains("+")) {           // olc "plus code"
-                return new Coordinates(text, parseOpenLocationCode(context, text), CoordinateType.FULL_PLUS_CODE);
+                return new Coordinates(text, parseOpenLocationCode(text), CoordinateType.FULL_PLUS_CODE);
 
             } else if (text.contains(",")) {    // "geo:" uri (or "," delimited list)
                 return new Coordinates(text, parseGeoUri(text), CoordinateType.GEO_URI);
@@ -252,7 +260,7 @@ public class EditTextCoordinates extends AppCompatEditText
                     switch (parts.length)
                     {
                         case 4:
-                            String label = parts[0];    // ignore label
+                            //String label = parts[0];    // ignore label
                             return new double[] {
                                     Double.parseDouble(parts[1]),
                                     Double.parseDouble(parts[2]),
@@ -278,7 +286,7 @@ public class EditTextCoordinates extends AppCompatEditText
         }
 
         @Nullable
-        protected static double[] parseOpenLocationCode(Context context, String text)
+        protected static double[] parseOpenLocationCode(String text)
         {
             try {
                 OpenLocationCode.CodeArea area = OpenLocationCode.decode(text);
@@ -292,7 +300,7 @@ public class EditTextCoordinates extends AppCompatEditText
         @Nullable
         protected static double[] parseGeoUri(String text)
         {
-            String text0 = text;
+            String text0 = text.toLowerCase(Locale.ROOT);
             if (text.startsWith("geo:")) {
                 text0 = text0.replaceFirst("geo:", "");
             }
@@ -321,7 +329,8 @@ public class EditTextCoordinates extends AppCompatEditText
         boolean onPasted(double latitude, double longitude);
         boolean onPasted(double latitude, double longitude, double altitude);
 
-        void onRequestCopy(Context context, Coordinates.CoordinateType type);
+        boolean onRequestShare(@Nullable Context context, @NonNull Coordinates.CoordinateType type);
+        void onRequestCopy(@Nullable Context context, @NonNull Coordinates.CoordinateType type);
     }
 
     /**
@@ -338,17 +347,29 @@ public class EditTextCoordinates extends AppCompatEditText
             text_locationAlt = text_altitude;
         }
 
-        protected String getLatitude() {
+        @Nullable
+        protected Double getLatitude() {
             CharSequence latitudeDisplay = text_locationLat.getText();
-            return (latitudeDisplay != null ? latitudeDisplay.toString() : null);
+            return (latitudeDisplay != null ? toDouble(latitudeDisplay.toString()) : null);
         }
-        protected String getLongitude() {
+        @Nullable
+        protected Double getLongitude() {
             CharSequence longitudeDisplay = text_locationLon.getText();
-            return (longitudeDisplay != null ? longitudeDisplay.toString() : null);
+            return (longitudeDisplay != null ? toDouble(longitudeDisplay.toString()) : null);
         }
-        protected String getAltitude() {
+        @Nullable
+        protected Double getAltitude() {
             CharSequence altitudeDisplay = text_locationAlt.getText();
-            return (altitudeDisplay != null ? altitudeDisplay.toString() : null);
+            return (altitudeDisplay != null ? toDouble(altitudeDisplay.toString()) : null);
+        }
+        @Nullable
+        protected Double toDouble(String value)
+        {
+            try {
+                return Double.parseDouble(value);
+            } catch (NumberFormatException e) {
+                return null;
+            }
         }
 
         @Override
@@ -379,20 +400,23 @@ public class EditTextCoordinates extends AppCompatEditText
         }
 
         @Override
-        public void onRequestCopy(Context context, Coordinates.CoordinateType type)
+        public void onRequestCopy(@Nullable Context context, @NonNull Coordinates.CoordinateType type)
         {
-            String latitude = getLatitude();
-            String longitude = getLongitude();
-            ClipboardManager clipboard = (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE);
+            Double latitude = getLatitude();
+            Double longitude = getLongitude();
+            ClipboardManager clipboard = (context != null ? (ClipboardManager) context.getSystemService(Context.CLIPBOARD_SERVICE) : null);
             if (clipboard != null && latitude != null && longitude != null)
             {
                 String text = null;
-                Coordinates c = Coordinates.parseCoordinates(context, latitude + "," + longitude);
+                Coordinates c = Coordinates.parseCoordinates(latitude + "," + longitude);
                 if (c.values != null && c.values.length >= 2)
                 {
                     switch (type)
                     {
                         case GEO_URI:
+                            text = "geo:" + c.text;
+                            break;
+
                         case COORDINATE_LIST:
                             text = c.text;
                             break;
@@ -408,6 +432,23 @@ public class EditTextCoordinates extends AppCompatEditText
                     text_locationLat.showToast(context, new Coordinates(text, c.values, type));
                 }
             }
+        }
+
+        @Override
+        public boolean onRequestShare(@Nullable Context context, @NonNull Coordinates.CoordinateType type)
+        {
+            Double latitude = getLatitude();
+            Double longitude = getLongitude();
+            if (context != null && latitude != null && longitude != null)
+            {
+                if (type == Coordinates.CoordinateType.GEO_URI) {
+                    GeoIntents.shareLocation(context, Uri.parse("geo:" + latitude + "," + longitude));
+                } else {
+                    onRequestCopy(context, type);
+                }
+                return true;
+            }
+            return false;
         }
 
         protected String formatAltitude(double value) {
