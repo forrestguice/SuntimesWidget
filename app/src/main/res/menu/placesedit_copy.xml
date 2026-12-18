@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <item android:id="@+id/action_copy_coordinates"
+        android:icon="?attr/icActionCopy"
+        android:title="@string/places_action_copy_coordinates"
+        android:orderInCategory="900" />
+
+    <item android:id="@+id/action_copy_pluscode"
+        android:icon="?attr/icActionCopy"
+        android:title="@string/places_action_copy_pluscode"
+        android:orderInCategory="900" />
+
+</menu>

@@ -539,7 +539,7 @@ public class AlarmNotifications extends BroadcastReceiver
         });
         ExecutorUtils.runTask("AlarmItemTask", itemTask, itemTask.getTaskListeners());
     }
-    protected static void cancelPowerOffAlarm(final Context context, long alarmId, @Nullable final AlarmDatabaseAdapter.AlarmItemTaskListener onFinished)
+    protected static void cancelPowerOffAlarm(final Context context, @Nullable Long alarmId, @Nullable final AlarmDatabaseAdapter.AlarmItemTaskListener onFinished)
     {
         AlarmDatabaseAdapter.AlarmItemTask itemTask = new AlarmDatabaseAdapter.AlarmItemTask(context, alarmId);
         itemTask.addAlarmItemTaskListener(new AlarmDatabaseAdapter.AlarmItemTaskListener() {

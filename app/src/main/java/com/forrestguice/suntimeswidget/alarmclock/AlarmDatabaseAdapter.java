@@ -780,12 +780,13 @@ public class AlarmDatabaseAdapter
     {
         private final WeakReference<Context> contextRef;
         protected final AlarmDatabaseAdapter db;
+        @Nullable
         protected final Long[] rowIDs;
 
-        public AlarmItemTask(Context context, Long rowId) {
+        public AlarmItemTask(Context context, @Nullable Long rowId) {
             this(context, new Long[] { rowId });
         }
-        public AlarmItemTask(Context context, Long[] rowIds)
+        public AlarmItemTask(Context context, @Nullable Long[] rowIds)
         {
             contextRef = new WeakReference<>(context);
             db = new AlarmDatabaseAdapter(context.getApplicationContext());
@@ -796,7 +797,7 @@ public class AlarmDatabaseAdapter
         public AlarmItemTaskResult call() throws Exception
         {
             AlarmClockItem item = null;
-            if (rowIDs.length > 0)
+            if (rowIDs != null && rowIDs.length > 0 && rowIDs[0] != null)
             {
                 db.open();
                 item = loadAlarmClockItem(contextRef.get(), db, rowIDs[0]);

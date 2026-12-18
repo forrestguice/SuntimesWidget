@@ -1639,6 +1639,10 @@
     <string name="places_action_sortPlaces_by_label_ascending">Label (ascending)</string>       <!-- button (contentDescription) -->    <!-- TODO -->
     <string name="places_action_sortPlaces_by_label_descending">Label (descending)</string>       <!-- button (contentDescription) -->    <!-- TODO -->
     <string name="places_action_sortPlaces_by_proximity">Nearest (last known)</string>       <!-- button (contentDescription) -->    <!-- TODO -->
+    <string name="places_action_copy_coordinates">Copy Coordinates</string>    <!-- button (contentDescription) -->  <!-- geo:lat,lon -->  <!-- TODO -->
+    <string name="places_action_copy_pluscode">Copy Plus Code</string>    <!-- button (contentDescription) -->  <!-- geo:lat,lon -->  <!-- TODO -->
+    <string name="places_action_paste_coordinates">Paste Coordinates</string>    <!-- button (contentDescription) -->  <!-- geo:lat,lon -->  <!-- TODO -->
+    <string name="places_action_paste_pluscode">Paste Plus Code</string>    <!-- button (contentDescription) -->  <!-- "open location code" aka "plus code" -->  <!-- TODO -->
 
     <string name="place_item_label_format" tools:common="true">%1$s\n%2$s</string>
     <string name="event_item_label_format" tools:common="true">%1$s %2$s</string>
