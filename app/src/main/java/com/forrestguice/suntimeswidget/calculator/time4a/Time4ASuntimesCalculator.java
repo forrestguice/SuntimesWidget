@@ -516,9 +516,16 @@ public abstract class Time4ASuntimesCalculator implements SuntimesCalculator
         return result;
     }
 
+    public static final double OBJECT_HEIGHT_MAX = ALTITUDE_MAX;
+    public static final double SHADOW_LENGTH_MAX = 100000;
+
     @Override
     public double getShadowLength( double objHeight, Calendar dateTime )
     {
+        if (objHeight <= 0 || objHeight >= OBJECT_HEIGHT_MAX) {
+            return Double.POSITIVE_INFINITY;
+        }
+
         Moment moment = TemporalType.JAVA_UTIL_DATE.translate(dateTime.getTime());
         net.time4j.calendar.astro.SunPosition position = net.time4j.calendar.astro.SunPosition.at(moment, solarTime);
         return position.getShadowLength(objHeight);
@@ -528,6 +535,11 @@ public abstract class Time4ASuntimesCalculator implements SuntimesCalculator
     @Override
     public Calendar getTimeOfShadowBeforeNoon(Calendar date, double objHeight, double shadowLength)
     {
+        if (objHeight <= 0 || objHeight >= OBJECT_HEIGHT_MAX
+                || shadowLength <= 0 || shadowLength >= SHADOW_LENGTH_MAX) {
+            return null;
+        }
+
         PlainDate localDate = calendarToPlainDate(date);
         ChronoFunction<CalendarDate, Moment> shadow = solarTime.timeOfShadowBeforeNoon(objHeight, shadowLength);
         return momentToCalendar(localDate.get(shadow));
@@ -537,6 +549,11 @@ public abstract class Time4ASuntimesCalculator implements SuntimesCalculator
     @Override
     public Calendar getTimeOfShadowAfterNoon(Calendar date, double objHeight, double shadowLength)
     {
+        if (objHeight <= 0 || objHeight >= OBJECT_HEIGHT_MAX
+                || shadowLength <= 0 || shadowLength >= SHADOW_LENGTH_MAX) {
+            return null;
+        }
+
         PlainDate localDate = calendarToPlainDate(date);
         ChronoFunction<CalendarDate, Moment> shadow = solarTime.timeOfShadowAfterNoon(objHeight, shadowLength);
         return momentToCalendar(localDate.get(shadow));
