@@ -298,7 +298,7 @@ public class SuntimesActivity extends AppCompatActivity
         initGetFix();
         getFixHelper.loadSettings(savedState);
 
-        handleIntent(getIntent());
+        postHandleIntent(getIntent());
 
         if (AppSettings.isFirstLaunch(this))
         {
@@ -325,6 +325,16 @@ public class SuntimesActivity extends AppCompatActivity
         super.onNewIntent(intent);
         Log.d("onNewIntent", intent.toString());
         handleIntent(intent);
+    }
+
+    private void postHandleIntent(Intent intent)
+    {
+        getWindow().getDecorView().post(new Runnable() {
+            @Override
+            public void run() {
+                handleIntent(intent);
+            }
+        });
     }
 
     private void handleIntent(Intent intent)
