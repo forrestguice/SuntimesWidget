@@ -540,9 +540,15 @@ public abstract class Time4ASuntimesCalculator implements SuntimesCalculator
             return null;
         }
 
-        PlainDate localDate = calendarToPlainDate(date);
-        ChronoFunction<CalendarDate, Moment> shadow = solarTime.timeOfShadowBeforeNoon(objHeight, shadowLength);
-        return momentToCalendar(localDate.get(shadow));
+        try {
+            PlainDate localDate = calendarToPlainDate(date);
+            ChronoFunction<CalendarDate, Moment> shadow = solarTime.timeOfShadowBeforeNoon(objHeight, shadowLength);
+            return momentToCalendar(localDate.get(shadow));
+
+        } catch (UnsupportedOperationException e) {
+            Log.e("Time4A", "getTimeOfShadow: this method does not support polar regions! +-66", e);
+            return null;
+        }
     }
 
     @Nullable
@@ -554,9 +560,15 @@ public abstract class Time4ASuntimesCalculator implements SuntimesCalculator
             return null;
         }
 
-        PlainDate localDate = calendarToPlainDate(date);
-        ChronoFunction<CalendarDate, Moment> shadow = solarTime.timeOfShadowAfterNoon(objHeight, shadowLength);
-        return momentToCalendar(localDate.get(shadow));
+        try {
+            PlainDate localDate = calendarToPlainDate(date);
+            ChronoFunction<CalendarDate, Moment> shadow = solarTime.timeOfShadowAfterNoon(objHeight, shadowLength);
+            return momentToCalendar(localDate.get(shadow));
+
+        } catch (UnsupportedOperationException e) {
+            Log.e("Time4A", "getTimeOfShadow: this method does not support polar regions! +-66", e);
+            return null;
+        }
     }
 
     @Override
