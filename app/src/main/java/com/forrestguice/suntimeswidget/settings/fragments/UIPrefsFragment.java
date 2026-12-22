@@ -456,16 +456,10 @@ public class UIPrefsFragment extends PreferenceFragment
                 listPref.setOnPreferenceChangeListener(onOverrideThemeChanged(activity, listPref, requestCode));
 
             } else {
-                if (WidgetThemes.valueOf(themeName) != null) {    // the theme exists but is missing from the list; reload the adapter
-                    initPref_ui_themeOverride(activity, listPref, key, themeName);   // it mustInclude: themeName
-                    loadPref_ui_themeOverride(activity, listPref, key);    // !! potential for recursive loop if initPref_ui_themeOverride fails to include themeName
-
-                } else {
-                    Log.w(LOG_TAG, "loadPref: Unable to load " + key + "... The list is missing an entry for the descriptor: " + themeName);
-                    listPref.setValueIndex(0);
-                    listPref.setActionButtonPreferenceListener(createThemeListPreferenceListener(activity, colorCollection, requestCode, (isLightTheme ? 0 : 1), AppColorValues.TAG_APPCOLORS, null, null, true, null, null));
-                    listPref.setOnPreferenceChangeListener(onOverrideThemeChanged(activity, listPref, requestCode));
-                }
+                Log.w(LOG_TAG, "loadPref: Unable to load " + key + "... The list is missing an entry for: " + themeName);
+                listPref.setValueIndex(0);
+                listPref.setActionButtonPreferenceListener(createThemeListPreferenceListener(activity, colorCollection, requestCode, (isLightTheme ? 0 : 1), AppColorValues.TAG_APPCOLORS, null, null, true, null, null));
+                listPref.setOnPreferenceChangeListener(onOverrideThemeChanged(activity, listPref, requestCode));
             }
 
             if (!colorCollection.isDefaultColorID(colorsID)) {
