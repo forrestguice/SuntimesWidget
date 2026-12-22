@@ -19,7 +19,7 @@
             android:layout_width="wrap_content" android:layout_height="wrap_content"
             android:textSize="?attr/text_size_small"
             android:textAlignment="center" android:layout_gravity="center_horizontal"
-            android:minEms="5" android:maxLines="1"
+            android:minEms="5" android:maxEms="6" android:maxLines="1"
             android:inputType="numberDecimal" android:hint="@string/events_editevent_dialog_height_hint" />
 
         <TextView android:id="@+id/suffix_height" android:labelFor="@+id/edit_height"
