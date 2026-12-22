@@ -1,5 +1,14 @@
 ### ~
 
+### v0.17.7 (2026-12-23)
+* fixes bug where "sharing a location with Suntimes does not work from some map apps" (#1001).
+* improves support for pasting coordinates into the location dialog (#1001); adds support for pasting full "plus codes".
+* fixes "app crash when finding shadow length in polar regions" (not supported for latitudes +-66).
+* fixes "app crash when opening 'User Interface' settings after choosing the 'Light' or 'Dark' theme from the 'Welcome' screen" (#1005).
+* fixes "app crash when opening the app with some widget actions (e.g. RESET_NOTE)" (#1006).
+* fixes "app crash when finding shadow with an excessively large object height or shadow length" (#1007).
+* fixes "app crash (NullPointerException) when clearing alarms with power off alarms enabled" (#1004).
+
 ### v0.17.6 (2026-10-25)
 * fixes bug where "time4a-simple and time4a-noaa calculators fail to load" (#989).
 * fixes bug where "earliest/latest sunrise and sunset are reported incorrectly when using LTST" (#980).
