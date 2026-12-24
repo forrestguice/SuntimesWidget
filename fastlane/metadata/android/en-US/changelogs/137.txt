@@ -1,0 +1,4 @@
+- improves support for pasting coordinates into the location dialog.
+- fixes bug where "sharing a location with Suntimes does not work from some map apps".
+- fixes "app crash when finding shadow length in polar regions".
+- other miscellaneous bug fixes.
